@@ -1,0 +1,45 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Run tests
+        run: bash tests/test.sh
+      - name: ShellCheck
+        if: runner.os == 'Linux'
+        run: shellcheck next-version.sh tests/test.sh
+
+  action:
+    name: use the action
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: nextversion
+        uses: ./
+        with:
+          bump: update
+          minor_ref: 4.1.0
+          from: 1.40100.3
+          tag_prefix: v
+      - name: Check outputs
+        run: |
+          set -euo pipefail
+          test "${{ steps.nextversion.outputs.from }}" = "1.40100.3"
+          test "${{ steps.nextversion.outputs.version }}" = "1.40100.4"
+          test "${{ steps.nextversion.outputs.tag }}" = "v1.40100.4"
