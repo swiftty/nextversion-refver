@@ -1,0 +1,38 @@
+name: 'nextversion'
+description: 'Compute the next release version from the previous version, a bump type and a reference version.'
+inputs:
+  bump:
+    description: 'How to bump. `breaking` increments major and resets patch, `update` increments patch or resets it when `minor_ref` changed. Both set minor from `minor_ref`.'
+    required: true
+  minor_ref:
+    description: 'Reference version in x.y.z form. It is encoded as x00y00z into minor. minor and patch must be 0-99.'
+    required: true
+  from:
+    description: 'The previous release version in x.y.z form (the `tag_prefix` may be included).'
+    required: true
+  tag_prefix:
+    description: 'Prefix of the tag name, e.g. `v`. Also stripped from `from` and added to the `tag` output.'
+    required: false
+    default: ''
+outputs:
+  from:
+    description: 'The previous version the next version was computed from (without `tag_prefix`).'
+    value: ${{ steps.compute.outputs.from }}
+  version:
+    description: 'The next version in x.y.z form (without `tag_prefix`).'
+    value: ${{ steps.compute.outputs.version }}
+  tag:
+    description: 'The next tag name (`tag_prefix` + `version`).'
+    value: ${{ steps.compute.outputs.tag }}
+runs:
+  using: 'composite'
+  steps:
+    - id: 'compute'
+      name: 'compute next version'
+      shell: bash
+      env:
+        BUMP: ${{ inputs.bump }}
+        MINOR_REF: ${{ inputs.minor_ref }}
+        FROM: ${{ inputs.from }}
+        TAG_PREFIX: ${{ inputs.tag_prefix }}
+      run: bash "${{ github.action_path }}/next-version.sh"
